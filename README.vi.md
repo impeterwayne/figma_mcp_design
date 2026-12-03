@@ -8,7 +8,7 @@ Repo gồm ba phần hoạt động cùng nhau:
 
 - MCP server cung cấp 89 tool và 18 prompt thiết kế qua stdio
 - plugin Figma Desktop kết nối tới server tại `ws://127.0.0.1:1995` (mặc định)
-- bộ kỹ năng cho AI agent (`.agents/skills/`) phục vụ thiết kế UI/UX, design system, nhận diện thương hiệu, banner, slide và quy trình làm việc trên Figma
+- bộ kỹ năng cho AI agent phục vụ thiết kế UI/UX, design system, nhận diện thương hiệu, banner, slide và quy trình làm việc trên Figma, lấy từ [DesignKit](https://github.com/impeterwayne/DesignKit) (git submodule `designkit/`)
 
 ## Features
 
@@ -19,7 +19,7 @@ Repo gồm ba phần hoạt động cùng nhau:
 - 18 MCP prompt tích hợp sẵn cho chiến lược thiết kế, chuẩn đặt tên token, kiểm tra trợ năng (WCAG) và tái cấu trúc design system
 - Xuất design token ra JSON hoặc CSS custom properties
 - Chụp ảnh màn hình node (lưu thẳng ra file) và xuất nhiều frame thành một file PDF nhiều trang
-- Tích hợp bộ AI agent skills (`figma-design-workflow`, `ui-ux-pro-max`, `design-system`, `ui-styling`, `brand`, `design`, `banner-design`, `slides`)
+- Bộ AI agent skills từ submodule DesignKit (`figma-design-workflow`, `ui-ux-pro-max`, `design-system`, `ui-styling`, `brand`, `design`, `banner-design`, `slides`, `icon-search`)
 - Server Go kèm gói npm đa nền tảng để MCP client chạy trực tiếp qua `npx`
 
 ## Yêu cầu
@@ -97,8 +97,10 @@ Không có plugin thì server không giao tiếp được với Figma, nên bư�
 
 ### 3. Cài đặt bộ Agent Skills (tùy chọn)
 
-1. Tải `figma_design_skills.zip` ở trang [releases](https://github.com/impeterwayne/figma_mcp_design/releases) (hoặc chép thư mục `.agents/skills/` trong repo này).
-2. Giải nén vào thư mục `.agents/skills/` của project để trang bị thêm cho AI các quy trình dựng thiết kế Figma chuẩn auto-layout, tra cứu UI/UX, kiến trúc design token, bộ nhận diện thương hiệu, thiết kế banner và thuyết trình HTML.
+Bộ skills nằm trong [DesignKit](https://github.com/impeterwayne/DesignKit), được gắn vào repo này dưới dạng git submodule `designkit/`. Skills trang bị cho AI các quy trình dựng thiết kế Figma chuẩn auto-layout, tra cứu UI/UX, kiến trúc design token, bộ nhận diện thương hiệu, thiết kế banner, tìm icon và thuyết trình HTML. CLI `dk` của DesignKit chép bộ kit (skills, agents, rules, hooks, MCP plugins) vào thư mục `.agents/` của project và giữ chúng ngoài `git status`.
+
+1. Lấy submodule: clone bằng `git clone --recurse-submodules https://github.com/impeterwayne/figma_mcp_design`, hoặc chạy `git submodule update --init` trong bản clone sẵn có.
+2. Cài bộ kit vào project: `python3 designkit/dk.py init <project>` (thêm `--profile figma` nếu chỉ cần quy trình Figma). Dùng `dk update` để cập nhật về sau; xem README của DesignKit để biết các profile và tùy chọn.
 
 ## Profile tool
 

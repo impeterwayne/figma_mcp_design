@@ -8,7 +8,7 @@ This repo contains three cooperating pieces:
 
 - an MCP server exposing 89 tools and 18 design-system prompts over stdio
 - a Figma Desktop plugin that talks to the server on `ws://127.0.0.1:1995` by default
-- a suite of agent skills (`.agents/skills/`) for UI/UX design, design systems, branding, banners, slides, and Figma workflows
+- agent skills for UI/UX design, design systems, branding, banners, slides, and Figma workflows, from [DesignKit](https://github.com/impeterwayne/DesignKit), included as the `designkit/` git submodule
 
 ## Highlights
 
@@ -19,7 +19,7 @@ This repo contains three cooperating pieces:
 - 18 built-in MCP prompts for design strategy, token naming standards, accessibility audits (WCAG), and design-system refactoring
 - Design token export support (JSON and CSS custom properties)
 - Screenshot and multi-page PDF export helpers, including direct file saves
-- Bundled AI agent skills (`figma-design-workflow`, `ui-ux-pro-max`, `design-system`, `ui-styling`, `brand`, `design`, `banner-design`, `slides`)
+- AI agent skills from the DesignKit submodule (`figma-design-workflow`, `ui-ux-pro-max`, `design-system`, `ui-styling`, `brand`, `design`, `banner-design`, `slides`, `icon-search`)
 - Go server with a bundled cross-platform npm launcher package for MCP clients
 
 ## Requirements
@@ -97,8 +97,10 @@ This server depends on the local plugin bridge.
 
 ### 3. Install Agent Skills (optional)
 
-1. Download the latest `figma_design_skills.zip` from the [releases](https://github.com/impeterwayne/figma_mcp_design/releases) page (or copy `.agents/skills/` from this repository).
-2. Extract it into your workspace `.agents/skills/` directory to give your coding agent built-in skills for Figma auto-layout workflows, UI/UX design intelligence, design token architecture, brand guidelines, banner generation, and HTML slide decks.
+The skills live in [DesignKit](https://github.com/impeterwayne/DesignKit), included in this repository as the `designkit/` git submodule. They cover Figma auto-layout workflows, UI/UX design intelligence, design token architecture, brand guidelines, banner generation, icon search, and HTML slide decks. DesignKit's `dk` CLI copies the kit (skills, agents, rules, hooks, MCP plugins) into a project's `.agents/` and keeps it out of `git status`.
+
+1. Get the submodule: clone with `git clone --recurse-submodules https://github.com/impeterwayne/figma_mcp_design`, or run `git submodule update --init` in an existing clone.
+2. Install the kit into your project: `python3 designkit/dk.py init <project>` (add `--profile figma` for the Figma pipeline only). `dk update` refreshes it later; see the DesignKit README for profiles and options.
 
 ## Tool profiles
 
