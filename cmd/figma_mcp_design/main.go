@@ -14,9 +14,9 @@ import (
 	"github.com/impeterwayne/figma_mcp_design/internal"
 )
 
-// version is injected at build time (defaults to "1.0.0"):
-// go build -ldflags "-X main.version=1.0.0" ./cmd/figma_mcp_design
-var version = "1.0.0"
+// version is injected at build time (defaults to "1.1.0"):
+// go build -ldflags "-X main.version=1.1.0" ./cmd/figma_mcp_design
+var version = "1.1.0"
 
 var logger = log.New(os.Stderr, "", 0)
 

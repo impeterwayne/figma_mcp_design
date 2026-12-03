@@ -1,7 +1,7 @@
 {
   "name": "@impeterwayne/figma_mcp_design",
-  "version": "1.0.0",
-  "description": "Figma MCP server with full read/write access via plugin bridge — no API token, no rate limits. 79 tools for design automation.",
+  "version": "1.1.0",
+  "description": "Figma MCP server with full read/write access via plugin bridge — no API token, no rate limits. 89 tools for design automation.",
   "mcpName": "io.github.impeterwayne/figma_mcp_design",
   "bin": {
     "figma_mcp_design": "bin/run.js"

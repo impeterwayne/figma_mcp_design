@@ -6,12 +6,12 @@
     "url": "https://github.com/impeterwayne/figma_mcp_design",
     "source": "github"
   },
-  "version": "1.0.0",
+  "version": "1.1.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@impeterwayne/figma_mcp_design",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "transport": {
         "type": "stdio"
       }
