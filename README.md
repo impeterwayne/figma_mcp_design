@@ -165,7 +165,7 @@ Every tool schema is loaded into the AI client's context each session. Pick the 
 | `create_rectangle` | Creates a rectangle with optional fill color and corner radius. |
 | `create_ellipse` | Creates an ellipse or circle with optional fill color. |
 | `create_text` | Creates a text node, automatically loading the requested font family and style. `textStyle` / `fillVariable` link it to the design system: an existing token is reused (by name or equal value), a missing one is created from the font/colour passed. |
-| `import_image` | Imports a base64-encoded PNG or JPG image into Figma as an image-filled node. |
+| `import_image` | Imports one or many images per call (`items`) from file paths in the working directory, base64 or SVG markup. Each is typed by its content: PNG/JPG/GIF become an image-filled rectangle at the image's own size (aspect ratio kept); SVG becomes editable vectors, scaled and recoloured with a colour token as in `create_svg`. Errors are reported per item. |
 | `create_svg` | Inserts SVG markup or a `.svg` file from the working directory as editable vectors, scaled to size and recoloured with a colour token (`colorVariable`, get-or-create; raw `color` is tokenised unless `link: false`). |
 | `create_instance` | Creates an instance of a component (or a component set's default variant) inside a parent, optionally setting its properties. |
 | `create_component` | Converts an existing FRAME node into a reusable COMPONENT in place. |
@@ -176,7 +176,7 @@ Every tool schema is loaded into the AI client's context each session. Pick the 
 |------|--------------|
 | `set_text` | Updates the text copy of a TEXT node, or of many nodes in one call via `items`. |
 | `set_text_properties` | Changes typography on one or more TEXT nodes: `textStyle`, or font family/style, size, line height, letter spacing, alignment, case, decoration, auto-resize. |
-| `set_image_fill` | Fills one or more existing nodes with a base64 image (`FILL`, `FIT`, `CROP`, `TILE`). |
+| `set_image_fill` | Fills one or more existing nodes with a PNG/JPG/GIF from a file `path` or base64 (`FILL`, `FIT`, `CROP`, `TILE`). SVG is refused: import it as vectors. |
 | `find_replace_text` | Finds and replaces text (plain string or regex) across all TEXT nodes in a subtree or page. |
 | `set_fills` | Sets or appends a solid fill color (`#RRGGBB` or `#RRGGBBAA`), or a bound `colorVariable`, and opacity on a node. `set_strokes` takes `colorVariable` too. |
 | `set_strokes` | Sets or appends a stroke color and stroke weight on a node. |

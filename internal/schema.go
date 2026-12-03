@@ -519,18 +519,18 @@ func ValidateRPC(tool string, nodeIDs []string, params map[string]interface{}) s
 		}
 
 	case "import_image":
-		if imageData, _ := params["imageData"].(string); imageData == "" {
-			return "imageData (base64) is required"
-		}
-		if sm, ok := params["scaleMode"].(string); ok && sm != "" {
-			switch sm {
-			case "FILL", "FIT", "CROP", "TILE":
-			default:
-				return fmt.Sprintf("scaleMode must be FILL, FIT, CROP, or TILE, got: %s", sm)
-			}
+		items, _ := params["items"].([]interface{})
+		if len(items) == 0 {
+			return "items is required and must not be empty"
 		}
 		if pid, ok := params["parentId"].(string); ok && pid != "" && !ValidNodeID(pid) {
 			return fmt.Sprintf("parentId must use colon format e.g. 4029:12345, got: %s", pid)
+		}
+		for i, it := range items {
+			m, _ := it.(map[string]interface{})
+			if msg := validateImportItem(m); msg != "" {
+				return fmt.Sprintf("items[%d]: %s", i, msg)
+			}
 		}
 
 	case "create_svg":
@@ -548,16 +548,8 @@ func ValidateRPC(tool string, nodeIDs []string, params map[string]interface{}) s
 		if !ValidNodeID(pid) {
 			return fmt.Sprintf("parentId must use colon format e.g. 4029:12345, got: %s", pid)
 		}
-		color, _ := params["color"].(string)
-		vid, _ := params["colorVariableId"].(string)
-		if color != "" && vid != "" {
-			return "pass color or colorVariableId, not both"
-		}
-		if name, _ := params["colorVariable"].(string); name != "" && vid != "" {
-			return "pass colorVariable or colorVariableId, not both"
-		}
-		if color != "" && !hexColorRe.MatchString(color) {
-			return fmt.Sprintf("color must be #RRGGBB, got: %s", color)
+		if msg := validateSVGColour(params); msg != "" {
+			return msg
 		}
 		for _, key := range []string{"width", "height"} {
 			if v, ok := params[key].(float64); ok && v <= 0 {
@@ -1233,6 +1225,22 @@ func containsString(list []string, v string) bool {
 }
 
 var hexColorRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}$`)
+
+// validateSVGColour checks the recolour params of an SVG import.
+func validateSVGColour(params map[string]interface{}) string {
+	color, _ := params["color"].(string)
+	vid, _ := params["colorVariableId"].(string)
+	if color != "" && vid != "" {
+		return "pass color or colorVariableId, not both"
+	}
+	if name, _ := params["colorVariable"].(string); name != "" && vid != "" {
+		return "pass colorVariable or colorVariableId, not both"
+	}
+	if color != "" && !hexColorRe.MatchString(color) {
+		return fmt.Sprintf("color must be #RRGGBB, got: %s", color)
+	}
+	return ""
+}
 
 // hexColorAlphaRe also accepts #RRGGBBAA, used to match a solid paint by colour and opacity.
 var hexColorAlphaRe = regexp.MustCompile(`^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$`)

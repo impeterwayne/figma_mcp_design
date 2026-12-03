@@ -216,49 +216,50 @@ describe("create_section", () => {
 
 // ── create_svg ────────────────────────────────────────────────────────────────
 
-describe("create_svg", () => {
-  let parent: any;
-  let svgChildren: any[];
-  let lastSvg: string | undefined;
-  let localVars: any[];
+let parent: any;
+let svgChildren: any[];
+let lastSvg: string | undefined;
+let localVars: any[];
 
-  const install = (opts: { throws?: boolean } = {}) => {
-    parent = { id: "1:2", children: [] as any[], appendChild(c: any) { this.children.push(c); } };
-    mockNodes["1:2"] = parent;
-    svgChildren = [
-      { type: "VECTOR", fills: [{ type: "SOLID", color: { r: 0, g: 0, b: 0 }, opacity: 0.5 }], strokes: [] },
-      { type: "VECTOR", fills: [], strokes: [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }, { type: "SOLID", visible: false, color: { r: 0, g: 0, b: 0 } }] },
-      { type: "VECTOR", fills: [{ type: "GRADIENT_LINEAR", gradientStops: [] }], strokes: [] },
-    ];
-    const f = (globalThis as any).figma;
-    f.createNodeFromSvg = (svg: string) => {
-      if (opts.throws) throw new Error("bad svg");
-      lastSvg = svg;
-      return {
-        id: "svg:new", name: "Svg", type: "FRAME", x: 0, y: 0, width: 48, height: 24,
-        fills: [], strokes: [],
-        rescale(s: number) { this.width *= s; this.height *= s; },
-        findAll: () => svgChildren,
-      };
-    };
-    const col = { id: "C:1", name: "Tokens", defaultModeId: "M:1" };
-    localVars = [{ id: "VariableID:5:1", name: "icon/primary", resolvedType: "COLOR", variableCollectionId: "C:1", valuesByMode: { "M:1": { r: 1, g: 1, b: 1, a: 1 } } }];
-    f.variables = {
-      getVariableByIdAsync: async (id: string) =>
-        id === "VariableID:1:1" ? { id, resolvedType: "COLOR" } : id === "VariableID:1:2" ? { id, resolvedType: "FLOAT" } : null,
-      setBoundVariableForPaint: (paint: any, _field: string, v: any) => ({ ...paint, boundVariables: { color: { id: v.id } } }),
-      getLocalVariablesAsync: async (type?: string) => localVars.filter((v) => !type || v.resolvedType === type),
-      getLocalVariableCollectionsAsync: async () => [col],
-      getVariableCollectionByIdAsync: async () => col,
-      createVariable: (name: string, _c: any, type: string) => {
-        const v: any = { id: `VariableID:new:${localVars.length}`, name, resolvedType: type, variableCollectionId: "C:1", valuesByMode: {},
-          setValueForMode(m: string, val: any) { this.valuesByMode[m] = val; } };
-        localVars.push(v);
-        return v;
-      },
+// install mocks an SVG parser, a parent 1:2 and one local COLOR variable.
+const install = (opts: { throws?: boolean } = {}) => {
+  parent = { id: "1:2", children: [] as any[], appendChild(c: any) { this.children.push(c); } };
+  mockNodes["1:2"] = parent;
+  svgChildren = [
+    { type: "VECTOR", fills: [{ type: "SOLID", color: { r: 0, g: 0, b: 0 }, opacity: 0.5 }], strokes: [] },
+    { type: "VECTOR", fills: [], strokes: [{ type: "SOLID", color: { r: 0, g: 0, b: 0 } }, { type: "SOLID", visible: false, color: { r: 0, g: 0, b: 0 } }] },
+    { type: "VECTOR", fills: [{ type: "GRADIENT_LINEAR", gradientStops: [] }], strokes: [] },
+  ];
+  const f = (globalThis as any).figma;
+  f.createNodeFromSvg = (svg: string) => {
+    if (opts.throws) throw new Error("bad svg");
+    lastSvg = svg;
+    return {
+      id: "svg:new", name: "Svg", type: "FRAME", x: 0, y: 0, width: 48, height: 24,
+      fills: [], strokes: [],
+      rescale(s: number) { this.width *= s; this.height *= s; },
+      findAll: () => svgChildren,
     };
   };
+  const col = { id: "C:1", name: "Tokens", defaultModeId: "M:1" };
+  localVars = [{ id: "VariableID:5:1", name: "icon/primary", resolvedType: "COLOR", variableCollectionId: "C:1", valuesByMode: { "M:1": { r: 1, g: 1, b: 1, a: 1 } } }];
+  f.variables = {
+    getVariableByIdAsync: async (id: string) =>
+      id === "VariableID:1:1" ? { id, resolvedType: "COLOR" } : id === "VariableID:1:2" ? { id, resolvedType: "FLOAT" } : null,
+    setBoundVariableForPaint: (paint: any, _field: string, v: any) => ({ ...paint, boundVariables: { color: { id: v.id } } }),
+    getLocalVariablesAsync: async (type?: string) => localVars.filter((v) => !type || v.resolvedType === type),
+    getLocalVariableCollectionsAsync: async () => [col],
+    getVariableCollectionByIdAsync: async () => col,
+    createVariable: (name: string, _c: any, type: string) => {
+      const v: any = { id: `VariableID:new:${localVars.length}`, name, resolvedType: type, variableCollectionId: "C:1", valuesByMode: {},
+        setValueForMode(m: string, val: any) { this.valuesByMode[m] = val; } };
+      localVars.push(v);
+      return v;
+    },
+  };
+};
 
+describe("create_svg", () => {
   it("inserts the SVG into the parent at the given position", async () => {
     install();
     const res = await handleWriteCreateRequest(makeRequest("create_svg", [], { svg: "<svg/>", parentId: "1:2", x: 5, y: 6, name: "Search" }));
@@ -331,5 +332,95 @@ describe("create_svg", () => {
   it("reports SVG that Figma cannot parse", async () => {
     install({ throws: true });
     await expect(handleWriteCreateRequest(makeRequest("create_svg", [], { svg: "<svg", parentId: "1:2" }))).rejects.toThrow("could not parse");
+  });
+});
+
+// ── import_image ──────────────────────────────────────────────────────────────
+
+describe("import_image", () => {
+  let rects: any[];
+
+  // installImages adds raster mocks on top of install(): images are 400x200.
+  const installImages = (opts: { badImage?: boolean } = {}) => {
+    install();
+    rects = [];
+    const f = (globalThis as any).figma;
+    f.createImage = (_bytes: Uint8Array) => {
+      if (opts.badImage) throw new Error("Image type is unsupported");
+      return { hash: "img-hash", getSizeAsync: async () => ({ width: 400, height: 200 }) };
+    };
+    f.createRectangle = () => {
+      const r: any = {
+        id: `rect:${rects.length}`, name: "Rectangle", type: "RECTANGLE", x: 0, y: 0, width: 100, height: 100, fills: [], removed: false,
+        resize(w: number, h: number) { this.width = w; this.height = h; },
+        remove() { this.removed = true; },
+      };
+      rects.push(r);
+      return r;
+    };
+  };
+  const importItems = (items: any[], extra: any = {}): Promise<any> =>
+    handleWriteCreateRequest(makeRequest("import_image", [], { parentId: "1:2", items, ...extra }));
+
+  it("routes rasters to image fills and SVG to vectors, in a row, resolving a shared token once", async () => {
+    installImages();
+    const res = await importItems([
+      { index: 0, kind: "image", imageData: "iVBORw0KGgo=", name: "hero" },
+      { index: 1, kind: "svg", svg: "<svg/>", width: 24, colorVariable: "icon/primary" },
+      { index: 2, kind: "svg", svg: "<svg/>", width: 24, colorVariable: "icon/primary" },
+    ]);
+    const [hero, icon1, icon2] = res?.data.results;
+    expect(hero).toMatchObject({ index: 0, kind: "image", type: "RECTANGLE", name: "hero", bounds: { x: 0, y: 0, width: 400, height: 200 } });
+    expect(rects[0].fills).toEqual([{ type: "IMAGE", imageHash: "img-hash", scaleMode: "FILL" }]);
+    expect(icon1).toMatchObject({ index: 1, kind: "svg", type: "FRAME", recoloured: 2, bounds: { x: 416, y: 0, width: 24, height: 12 } });
+    expect(icon2.bounds).toMatchObject({ x: 456, y: 0 });
+    expect(res?.data.tokens.reused).toEqual(["icon/primary"]);
+    expect(parent.children).toHaveLength(3);
+    expect(commitUndoCalled).toBe(true);
+  });
+
+  it("keeps the image's aspect ratio unless both sides are given", async () => {
+    installImages();
+    const res = await importItems([
+      { index: 0, kind: "image", imageData: "AA==", width: 100, x: 0, y: 0 },
+      { index: 1, kind: "image", imageData: "AA==", height: 100, x: 0, y: 0 },
+      { index: 2, kind: "image", imageData: "AA==", width: 50, height: 50, scaleMode: "FIT", x: 0, y: 0 },
+    ]);
+    expect(res?.data.results.map((r: any) => [r.bounds.width, r.bounds.height])).toEqual([[100, 50], [200, 100], [50, 50]]);
+    expect(rects[2].fills[0].scaleMode).toBe("FIT");
+  });
+
+  it("uses explicit positions and continues the row from them", async () => {
+    installImages();
+    const res = await importItems([
+      { index: 0, kind: "image", imageData: "AA==", width: 40, x: 5, y: 6 },
+      { index: 1, kind: "image", imageData: "AA==", width: 40 },
+    ]);
+    expect(res?.data.results[0].bounds).toMatchObject({ x: 5, y: 6 });
+    expect(res?.data.results[1].bounds).toMatchObject({ x: 61, y: 6 });
+  });
+
+  it("reports a failing item and imports the rest", async () => {
+    installImages({ badImage: true });
+    const res = await importItems([
+      { index: 3, kind: "image", imageData: "AA==" },
+      { index: 4, kind: "svg", svg: "<svg/>" },
+    ]);
+    expect(res?.data.results[0]).toEqual({ index: 3, error: "Figma could not load the image: Image type is unsupported" });
+    expect(res?.data.results[1]).toMatchObject({ index: 4, kind: "svg", bounds: { x: 0, y: 0 } });
+    expect(parent.children).toHaveLength(1);
+  });
+
+  it("removes a node that could not be placed", async () => {
+    installImages();
+    parent.appendChild = () => { throw new Error("cannot append"); };
+    const res = await importItems([{ index: 0, kind: "image", imageData: "AA==" }]);
+    expect(res?.data.results[0].error).toBe("cannot append");
+    expect(rects[0].removed).toBe(true);
+  });
+
+  it("requires items", async () => {
+    installImages();
+    await expect(importItems([])).rejects.toThrow("items is required");
   });
 });

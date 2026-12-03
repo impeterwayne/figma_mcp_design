@@ -165,7 +165,7 @@ Mô tả của mọi tool được nạp vào ngữ cảnh của AI ở mỗi ph
 | `create_rectangle` | Tạo hình chữ nhật kèm màu nền và bo góc tùy chọn. |
 | `create_ellipse` | Tạo hình elip hoặc hình tròn kèm màu nền tùy chọn. |
 | `create_text` | Tạo node văn bản, tự động nạp font family và font style trước khi chèn. `textStyle` / `fillVariable` gắn vào design system: dùng lại token có sẵn (theo tên hoặc cùng giá trị), chưa có thì tạo mới từ font/màu truyền vào. |
-| `import_image` | Chèn ảnh PNG/JPG dạng base64 vào Figma dưới dạng node có image fill. |
+| `import_image` | Chèn một hoặc nhiều ảnh trong một lần gọi (`items`), từ file trong thư mục làm việc, base64 hoặc mã SVG. Mỗi ảnh được nhận diện theo nội dung: PNG/JPG/GIF thành hình chữ nhật có image fill theo kích thước gốc (giữ tỉ lệ); SVG thành vector chỉnh sửa được, co giãn và đổi màu theo token như `create_svg`. Lỗi được báo riêng cho từng ảnh. |
 | `create_svg` | Chèn SVG (chuỗi code hoặc file `.svg` trong thư mục làm việc) thành vector chỉnh sửa được, tự co giãn theo kích thước và đổi màu theo token màu (`colorVariable`: có thì dùng lại, chưa có thì tạo; `color` thô cũng tự gắn token trừ khi `link: false`). |
 | `create_instance` | Tạo instance của một component (hoặc variant mặc định của component set) bên trong một parent, có thể đặt luôn các thuộc tính. |
 | `create_component` | Chuyển đổi một node FRAME có sẵn thành COMPONENT tái sử dụng ngay tại vị trí đó. |
@@ -176,7 +176,7 @@ Mô tả của mọi tool được nạp vào ngữ cảnh của AI ở mỗi ph
 |------|-----------|
 | `set_text` | Cập nhật nội dung chữ của một node TEXT, hoặc của nhiều node trong một lần gọi qua `items`. |
 | `set_text_properties` | Chỉnh typography cho một hoặc nhiều node TEXT: `textStyle`, hoặc font, cỡ chữ, line height, letter spacing, căn lề, kiểu chữ hoa/thường, gạch chân, auto-resize. |
-| `set_image_fill` | Gắn ảnh base64 làm fill cho một hoặc nhiều node có sẵn (`FILL`, `FIT`, `CROP`, `TILE`). |
+| `set_image_fill` | Gắn ảnh PNG/JPG/GIF (từ file `path` hoặc base64) làm fill cho một hoặc nhiều node có sẵn (`FILL`, `FIT`, `CROP`, `TILE`). Không nhận SVG: hãy chèn SVG thành vector. |
 | `find_replace_text` | Tìm và thay thế văn bản (chuỗi thường hoặc regex) trên toàn bộ node TEXT trong một nhánh hoặc cả page. |
 | `set_fills` | Đặt mới hoặc chồng thêm (append) màu nền (`#RRGGBB` / `#RRGGBBAA`) hoặc `colorVariable`, và độ mờ cho một node. `set_strokes` cũng nhận `colorVariable`. |
 | `set_strokes` | Đặt mới hoặc chồng thêm màu viền và độ dày viền cho một node. |

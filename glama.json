@@ -31,7 +31,7 @@
     { "name": "create_rectangle", "description": "Create a rectangle with optional fill and corner radius" },
     { "name": "create_ellipse", "description": "Create an ellipse or circle" },
     { "name": "create_text", "description": "Create a text node" },
-    { "name": "import_image", "description": "Import a base64 image into Figma" },
+    { "name": "import_image", "description": "Import images from files or base64, one or many: PNG/JPG/GIF as image fills, SVG as vectors" },
     { "name": "create_svg", "description": "Insert SVG markup or file as vectors" },
     { "name": "create_component", "description": "Create a component from a frame node" },
     { "name": "set_text", "description": "Update text content of an existing text node" },

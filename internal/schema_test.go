@@ -472,23 +472,6 @@ func TestValidateRPC_CloneNode(t *testing.T) {
 	}
 }
 
-func TestValidateRPC_ImportImage(t *testing.T) {
-	if msg := ValidateRPC("import_image", nil, nil); msg == "" {
-		t.Error("expected error for missing imageData")
-	}
-	if msg := ValidateRPC("import_image", nil, map[string]interface{}{"imageData": "b64", "scaleMode": "STRETCH"}); msg == "" {
-		t.Error("expected error for invalid scaleMode")
-	}
-	if msg := ValidateRPC("import_image", nil, map[string]interface{}{"imageData": "b64", "parentId": "bad"}); msg == "" {
-		t.Error("expected error for invalid parentId")
-	}
-	for _, sm := range []string{"FILL", "FIT", "CROP", "TILE"} {
-		if msg := ValidateRPC("import_image", nil, map[string]interface{}{"imageData": "b64", "scaleMode": sm}); msg != "" {
-			t.Errorf("unexpected error for scaleMode %s: %s", sm, msg)
-		}
-	}
-}
-
 func TestValidateRPC_CreatePaintStyle(t *testing.T) {
 	if msg := ValidateRPC("create_paint_style", nil, nil); msg == "" {
 		t.Error("expected error for missing name")

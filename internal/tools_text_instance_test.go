@@ -76,8 +76,8 @@ func TestSetText_ItemsForwarded(t *testing.T) {
 
 func TestSetImageFill_Forwards(t *testing.T) {
 	s, got := newCapturingServer(t)
-	callTool(t, s, "set_image_fill", map[string]any{"nodeIds": []string{"1:1"}, "imageData": "abc", "scaleMode": "FIT"})
-	want := map[string]any{"imageData": "abc", "scaleMode": "FIT"}
+	callTool(t, s, "set_image_fill", map[string]any{"nodeIds": []string{"1:1"}, "imageData": "data:image/png;base64,iVBORw0KGgo=", "scaleMode": "FIT"})
+	want := map[string]any{"imageData": "iVBORw0KGgo=", "scaleMode": "FIT"}
 	if got.Tool != "set_image_fill" || !reflect.DeepEqual(got.Params, want) {
 		t.Errorf("tool=%q params=%v", got.Tool, got.Params)
 	}

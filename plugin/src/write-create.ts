@@ -13,6 +13,77 @@ const discardOnError = async (node: any, fn: () => Promise<unknown>) => {
   }
 };
 
+// Unpositioned imports are laid out in a row this far apart.
+const IMPORT_GAP = 16;
+
+// resolveSvgColour returns the COLOR variable an SVG is recoloured with: an
+// existing ID, or colorVariable as a token name (get-or-create, color is its
+// value); a raw color is tokenised too unless link is false. It throws before
+// anything is created.
+const resolveSvgColour = async (p: any, log: any): Promise<Variable | null> => {
+  let variable: Variable | null = p.colorVariableId ? await figma.variables.getVariableByIdAsync(p.colorVariableId) : null;
+  if (p.colorVariableId && !variable) throw new Error(`Variable not found: ${p.colorVariableId}`);
+  if (variable && variable.resolvedType !== "COLOR") throw new Error(`Variable ${p.colorVariableId} is ${variable.resolvedType}, not COLOR`);
+  if (!variable && (p.colorVariable || (p.color && p.link !== false))) {
+    const rgba = p.color ? hexToRgba(p.color) : undefined;
+    variable = await ensureVariable(p.colorVariable, "COLOR", rgba, log, undefined, rgba && `color/${colorKey(rgba).slice(1)}`);
+  }
+  return variable;
+};
+
+// buildSvg turns markup into editable vectors, named, scaled and recoloured;
+// the caller positions and appends the frame.
+const buildSvg = (p: any, variable: Variable | null) => {
+  let node: FrameNode;
+  try {
+    node = figma.createNodeFromSvg(p.svg);
+  } catch (e) {
+    throw new Error(`Figma could not parse the SVG: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  if (p.name) node.name = p.name;
+  // Uniform scale keeps the aspect ratio and scales strokes with the shape;
+  // with both sides given the SVG fits inside that box.
+  const factors = [p.width && p.width / node.width, p.height && p.height / node.height].filter((f) => f > 0);
+  if (factors.length > 0) node.rescale(Math.min(...factors));
+
+  let recoloured = 0;
+  if (variable || p.color) {
+    const recolour = (paint: any) => {
+      if (paint.type !== "SOLID" || paint.visible === false) return paint;
+      recoloured++;
+      const opacity = paint.opacity ?? 1;
+      if (variable) return { ...figma.variables.setBoundVariableForPaint(paint, "color", variable), opacity };
+      return { ...makeSolidPaint(p.color), opacity };
+    };
+    for (const n of [node, ...node.findAll()] as any[]) {
+      for (const field of ["fills", "strokes"]) {
+        if (Array.isArray(n[field]) && n[field].length > 0) n[field] = n[field].map(recolour);
+      }
+    }
+  }
+  return { node, recoloured };
+};
+
+// buildImage makes a rectangle filled with a PNG, JPG or GIF at the image's
+// own size; width or height alone keeps its aspect ratio.
+const buildImage = async (p: any) => {
+  let image: Image;
+  try {
+    image = figma.createImage(base64ToBytes(p.imageData));
+  } catch (e) {
+    throw new Error(`Figma could not load the image: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const size = await image.getSizeAsync();
+  const ratio = size.width / size.height;
+  const width = p.width || (p.height ? p.height * ratio : size.width);
+  const height = p.height || (p.width ? p.width / ratio : size.height);
+  const rect = figma.createRectangle();
+  rect.resize(width, height);
+  rect.fills = [{ type: "IMAGE", imageHash: image.hash, scaleMode: p.scaleMode || "FILL" }];
+  if (p.name) rect.name = p.name;
+  return rect;
+};
+
 export const handleWriteCreateRequest = async (request: any) => {
   switch (request.type) {
     case "create_frame": {
@@ -118,23 +189,43 @@ export const handleWriteCreateRequest = async (request: any) => {
 
     case "import_image": {
       const p = request.params || {};
-      if (!p.imageData) throw new Error("imageData (base64) is required");
+      const items: any[] = Array.isArray(p.items) ? p.items : [];
+      if (items.length === 0) throw new Error("items is required");
       const parent = await getParentNode(p.parentId);
-      const bytes = base64ToBytes(p.imageData);
-      const image = figma.createImage(bytes);
-      const rect = figma.createRectangle();
-      rect.resize(p.width || 200, p.height || 200);
-      rect.x = p.x != null ? p.x : 0;
-      rect.y = p.y != null ? p.y : 0;
-      if (p.name) rect.name = p.name;
-      rect.fills = [{ type: "IMAGE", imageHash: image.hash, scaleMode: p.scaleMode || "FILL" }];
-      (parent as any).appendChild(rect);
+      const log = newLog();
+      // Items sharing a colour spec resolve its token once.
+      const colours = new Map<string, Promise<Variable | null>>();
+      const results: any[] = [];
+      let prev: SceneNode | null = null;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const index = item.index ?? i;
+        let node: SceneNode | undefined;
+        try {
+          let recoloured = 0;
+          if (item.kind === "svg") {
+            const key = JSON.stringify([item.colorVariableId, item.colorVariable, item.color, item.link]);
+            if (!colours.has(key)) colours.set(key, resolveSvgColour(item, log));
+            ({ node, recoloured } = buildSvg(item, await colours.get(key)));
+          } else if (item.kind === "image") {
+            node = await buildImage(item);
+          } else {
+            throw new Error(`kind must be image or svg, got: ${item.kind}`);
+          }
+          // Unpositioned items continue a row after the previous one.
+          node.x = item.x ?? (prev ? prev.x + prev.width + IMPORT_GAP : 0);
+          node.y = item.y ?? (prev ? prev.y : 0);
+          (parent as any).appendChild(node);
+          prev = node;
+          results.push({ index, kind: item.kind, id: node.id, name: node.name, type: node.type, bounds: getBounds(node), ...(recoloured > 0 ? { recoloured } : {}) });
+        } catch (e) {
+          // A node built before the failure must not stay on the page.
+          node?.remove();
+          results.push({ index, error: e instanceof Error ? e.message : String(e) });
+        }
+      }
       figma.commitUndo();
-      return {
-        type: request.type,
-        requestId: request.requestId,
-        data: { id: rect.id, name: rect.name, type: rect.type, bounds: getBounds(rect) },
-      };
+      return { type: request.type, requestId: request.requestId, data: { results, ...logData(log) } };
     }
 
     case "create_svg": {
@@ -142,46 +233,9 @@ export const handleWriteCreateRequest = async (request: any) => {
       if (!p.svg) throw new Error("svg is required");
       const parent = await getParentNode(p.parentId);
       const log = newLog();
-      let variable: Variable | null = p.colorVariableId ? await figma.variables.getVariableByIdAsync(p.colorVariableId) : null;
-      if (p.colorVariableId && !variable) throw new Error(`Variable not found: ${p.colorVariableId}`);
-      if (variable && variable.resolvedType !== "COLOR") throw new Error(`Variable ${p.colorVariableId} is ${variable.resolvedType}, not COLOR`);
-      // colorVariable is a token name (get-or-create, color is its value); a raw
-      // color is tokenised too unless link is false.
-      if (!variable && (p.colorVariable || (p.color && p.link !== false))) {
-        const rgba = p.color ? hexToRgba(p.color) : undefined;
-        variable = await ensureVariable(p.colorVariable, "COLOR", rgba, log, undefined, rgba && `color/${colorKey(rgba).slice(1)}`);
-      }
-
-      let svgNode: FrameNode;
-      try {
-        svgNode = figma.createNodeFromSvg(p.svg);
-      } catch (e) {
-        throw new Error(`Figma could not parse the SVG: ${e instanceof Error ? e.message : String(e)}`);
-      }
-      if (p.name) svgNode.name = p.name;
-      // Uniform scale keeps the aspect ratio and scales strokes with the shape;
-      // with both sides given the icon fits inside that box.
-      const factors = [p.width && p.width / svgNode.width, p.height && p.height / svgNode.height].filter((f) => f > 0);
-      if (factors.length > 0) svgNode.rescale(Math.min(...factors));
+      const { node: svgNode, recoloured } = buildSvg(p, await resolveSvgColour(p, log));
       svgNode.x = p.x != null ? p.x : 0;
       svgNode.y = p.y != null ? p.y : 0;
-
-      let recoloured = 0;
-      if (variable || p.color) {
-        const recolour = (paint: any) => {
-          if (paint.type !== "SOLID" || paint.visible === false) return paint;
-          recoloured++;
-          const opacity = paint.opacity ?? 1;
-          if (variable) return { ...figma.variables.setBoundVariableForPaint(paint, "color", variable), opacity };
-          return { ...makeSolidPaint(p.color), opacity };
-        };
-        for (const n of [svgNode, ...svgNode.findAll()] as any[]) {
-          for (const field of ["fills", "strokes"]) {
-            if (Array.isArray(n[field]) && n[field].length > 0) n[field] = n[field].map(recolour);
-          }
-        }
-      }
-
       (parent as any).appendChild(svgNode);
       figma.commitUndo();
       return {

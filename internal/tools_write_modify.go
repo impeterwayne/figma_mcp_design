@@ -81,21 +81,23 @@ func registerWriteModifyTools(s *server.MCPServer, node *Node) {
 	})
 
 	s.AddTool(mcp.NewTool("set_image_fill",
-		mcp.WithDescription("Fill one or more existing nodes (frame, rectangle, ellipse…) with an image, replacing their fills. Use this to put photos/illustrations into layout placeholders; use import_image to create a new image node."),
+		mcp.WithDescription("Fill one or more existing nodes (frame, rectangle, ellipse…) with a PNG, JPG or GIF, replacing their fills. Use this to put photos/illustrations into layout placeholders; use import_image to create new image nodes or to insert SVG as vectors. Pass path (cheapest: the bytes never pass through you) or imageData."),
 		mcp.WithArray("nodeIds",
 			mcp.Required(),
 			mcp.Description("Node IDs in colon format e.g. ['4029:12345']"),
 			mcp.WithStringItems(),
 		),
-		mcp.WithString("imageData",
-			mcp.Required(),
-			mcp.Description("Base64-encoded PNG or JPG image data"),
-		),
+		mcp.WithString("path", mcp.Description("PNG, JPG or GIF file, relative to the working directory or absolute inside it")),
+		mcp.WithString("imageData", mcp.Description("Base64-encoded PNG, JPG or GIF image data")),
 		mcp.WithString("scaleMode", mcp.Description("FILL (default, crop to cover), FIT, CROP, or TILE")),
 	), func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		args := req.GetArguments()
 		raw, _ := args["nodeIds"].([]interface{})
-		params := map[string]interface{}{"imageData": args["imageData"]}
+		imageData, err := readRasterSource(args)
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		params := map[string]interface{}{"imageData": imageData}
 		if sm, ok := args["scaleMode"].(string); ok && sm != "" {
 			params["scaleMode"] = sm
 		}

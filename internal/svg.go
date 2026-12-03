@@ -36,37 +36,46 @@ func cleanSVG(svg string) string {
 	return strings.TrimSpace(svg)
 }
 
-// readSVGFile reads an .svg file that must sit inside workDir, following
-// symlinks before the check so a link cannot point outside it.
+// readSVGFile reads an .svg file that must sit inside workDir.
 func readSVGFile(path, workDir string) (string, error) {
 	if !strings.EqualFold(filepath.Ext(path), ".svg") {
-		return "", fmt.Errorf("path must point to a .svg file, got: %s", path)
+		return "", fmt.Errorf("path must point to a .svg file, got: %s (use import_image for PNG, JPG or GIF)", path)
 	}
+	data, err := readWorkFile(path, workDir, maxSVGBytes)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+// readWorkFile reads a file of at most maxBytes that must sit inside workDir,
+// following symlinks before the check so a link cannot point outside it.
+func readWorkFile(path, workDir string, maxBytes int64) ([]byte, error) {
 	resolved := filepath.Clean(path)
 	if !filepath.IsAbs(resolved) {
 		resolved = filepath.Join(workDir, resolved)
 	}
 	real, err := filepath.EvalSymlinks(resolved)
 	if err != nil {
-		return "", fmt.Errorf("cannot read %s: %v", path, err)
+		return nil, fmt.Errorf("cannot read %s: %v", path, err)
 	}
 	realWorkDir, err := filepath.EvalSymlinks(workDir)
 	if err != nil {
 		realWorkDir = workDir
 	}
 	if _, err := mustBeInsideDir(real, realWorkDir); err != nil {
-		return "", fmt.Errorf("path must be inside the working directory: %s", workDir)
+		return nil, fmt.Errorf("path must be inside the working directory: %s", workDir)
 	}
 	info, err := os.Stat(real)
 	if err != nil {
-		return "", fmt.Errorf("cannot read %s: %v", path, err)
+		return nil, fmt.Errorf("cannot read %s: %v", path, err)
 	}
-	if info.Size() > maxSVGBytes {
-		return "", fmt.Errorf("SVG file is %d bytes, max %d", info.Size(), maxSVGBytes)
+	if info.Size() > maxBytes {
+		return nil, fmt.Errorf("%s is %d bytes, max %d", path, info.Size(), maxBytes)
 	}
 	data, err := os.ReadFile(real)
 	if err != nil {
-		return "", fmt.Errorf("cannot read %s: %v", path, err)
+		return nil, fmt.Errorf("cannot read %s: %v", path, err)
 	}
-	return string(data), nil
+	return data, nil
 }

@@ -57,13 +57,13 @@ This document details the complete set of tools exposed by the Go Model Context 
 - `create_text`: Create a new text node on the current page or inside a parent node.
 - `create_component`: Convert an existing FRAME node into a reusable COMPONENT.
 - `create_section`: Create a Figma Section node on the current page.
-- `import_image`: Import a base64-encoded image into Figma as a rectangle with an image fill.
+- `import_image`: Import one or many images: `items`, or one image from the top-level `path` / `imageData` / `svg`. The server reads files from inside the working directory and types each item by its bytes, not its extension. PNG/JPG/GIF go to the plugin as base64 and become a rectangle with an image fill at the image's own size (`width` or `height` alone keeps the aspect ratio; both give a fixed box filled per `scaleMode`). SVG is cleaned as for `create_svg` and becomes vectors, fitted and recoloured the same way. WebP and other formats are refused. Top-level `width`, `height`, `scaleMode` and colour params apply to every item unless it sets its own; items without `x`/`y` are laid out in a row 16px apart. Returns `results` in input order, each with `index` and the node or an `error`, plus `failed` when any item failed; a call where every item failed is a tool error.
 - `create_svg`: Insert SVG markup, or a `.svg` file read on the Go side from inside the working directory, as vectors. The server strips scripts, event handlers and external links and minifies the markup; optional uniform resize and recolour via `colorVariable` (token name, get-or-create with `color` as its value; a raw `color` is tokenised unless `link: false`), `colorVariableId` or `color`.
 
 ## Node Modification
 - `set_text`: Update the text content of a TEXT node, or of many nodes via `items: [{nodeId, text}]`.
 - `set_text_properties`: Change typography (font, size, line height, letter spacing, alignment, case, decoration, auto-resize) on one or more TEXT nodes.
-- `set_image_fill`: Fill existing nodes with a base64 image.
+- `set_image_fill`: Fill existing nodes with a PNG/JPG/GIF from `path` (read from inside the working directory) or base64 `imageData`; SVG is refused.
 - `replace_colors`: Map hex colours across a subtree (fills, strokes, gradient stops, shadows, text ranges) to variables or hex; `dryRun`, `includeInstances`, `nodeTypes`.
 - `design_system_audit`: Report layers not linked to variables/styles under a node or page (colour, text, effect, radius, spacing, repeated frames); `fix` binds exact token matches, `checks`, `includeInstances`, `limit`.
 - `snap_to_tokens`: Bind auto-layout spacing and corner radii in a subtree to the nearest spacing/radius variables; values far above the scale are kept.
